@@ -1,0 +1,10 @@
+pandas
+numpy
+pika
+streamlit
+torch
+scikit-learn
+joblib
+optuna
+matplotlib
+plotly

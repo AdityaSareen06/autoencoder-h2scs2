@@ -1,0 +1,52 @@
+version: '3.8'
+
+services:
+  rabbitmq:
+    image: rabbitmq:3-management
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  generator:
+    build: .
+    environment:
+      - MAGIC_DIR=/magic
+      - RABBITMQ_HOST=rabbitmq
+    volumes:
+      - ../:/magic
+      - .:/app
+    command: python generator.py
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+
+  inference:
+    build: .
+    environment:
+      - MAGIC_DIR=/magic
+      - RABBITMQ_HOST=rabbitmq
+    volumes:
+      - ../:/magic
+      - .:/app
+    command: python inference.py
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+
+  dashboard:
+    build: .
+    environment:
+      - RABBITMQ_HOST=rabbitmq
+    volumes:
+      - .:/app
+    ports:
+      - "8501:8501"
+    command: streamlit run app.py --server.address 0.0.0.0
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
